@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>政治理论答题</title>
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --correct: #0d904f;
+            --wrong: #d93025;
+            --bg: #f0f2f5;
+            --card-bg: #ffffff;
+            --text: #202124;
+            --text-secondary: #5f6368;
+            --border: #e0e0e0;
+            --shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #c62828, #d32f2f);
+            color: #fff;
+            padding: 24px 20px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 12px rgba(198,40,40,0.3);
+        }
+        .header h1 {
+            font-size: 1.6em;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+        .header .subtitle {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+
+        /* Score Bar */
+        .score-bar {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            padding: 16px 20px;
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 88px;
+            z-index: 99;
+            box-shadow: var(--shadow);
+        }
+        .score-item {
+            text-align: center;
+            min-width: 60px;
+        }
+        .score-item .num {
+            font-size: 2em;
+            font-weight: 700;
+        }
+        .score-item .label {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+        }
+        .score-item.correct .num { color: var(--correct); }
+        .score-item.wrong .num { color: var(--wrong); }
+        .score-item.total .num { color: var(--primary); }
+
+        /* Main */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Section Tabs */
+        .tabs {
+            display: flex;
+            gap: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            margin-bottom: 24px;
+        }
+        .tab {
+            flex: 1;
+            padding: 14px 10px;
+            text-align: center;
+            cursor: pointer;
+            background: #fff;
+            border: none;
+            font-size: 0.95em;
+            font-weight: 600;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+            font-family: inherit;
+            position: relative;
+        }
+        .tab:hover {
+            background: #f5f5f5;
+        }
+        .tab.active {
+            background: var(--primary);
+            color: #fff;
+        }
+        .tab .badge {
+            display: inline-block;
+            font-size: 0.75em;
+            margin-left: 4px;
+            opacity: 0.7;
+        }
+
+        /* Section */
+        .section {
+            display: none;
+        }
+        .section.active {
+            display: block;
+        }
+
+        /* Question Card */
+        .question-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+            border-left: 4px solid transparent;
+            transition: all 0.3s;
+        }
+        .question-card.answered-correct {
+            border-left-color: var(--correct);
+            background: #f0faf4;
+        }
+        .question-card.answered-wrong {
+            border-left-color: var(--wrong);
+            background: #fef3f2;
+        }
+        .question-number {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 0.9em;
+            margin-bottom: 6px;
+        }
+        .question-text {
+            font-size: 1.05em;
+            margin-bottom: 16px;
+            font-weight: 500;
+        }
+        .question-type-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+        .badge-single { background: #e3f2fd; color: #1565c0; }
+        .badge-multi { background: #fce4ec; color: #c62828; }
+        .badge-judge { background: #e8f5e9; color: #2e7d32; }
+
+        /* Options */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .option {
+            display: flex;
+            align-items: center;
+            padding: 10px 16px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        .option:hover {
+            border-color: var(--primary);
+            background: #f8faff;
+        }
+        .option.selected {
+            border-color: var(--primary);
+            background: #e8f0fe;
+            font-weight: 600;
+        }
+        .option.correct-show {
+            border-color: var(--correct) !important;
+            background: #e6f4ea !important;
+            color: var(--correct);
+        }
+        .option.wrong-show {
+            border-color: var(--wrong) !important;
+            background: #fce8e6 !important;
+            color: var(--wrong);
+        }
+        .option-label {
+            font-weight: 700;
+            margin-right: 12px;
+            min-width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85em;
+        }
+        .option.selected .option-label {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+        .option.correct-show .option-label {
+            background: var(--correct);
+            color: #fff;
+            border-color: var(--correct);
+        }
+        .option.wrong-show .option-label {
+            background: var(--wrong);
+            color: #fff;
+            border-color: var(--wrong);
+        }
+
+        /* Judge buttons */
+        .judge-options {
+            display: flex;
+            gap: 12px;
+        }
+        .judge-btn {
+            flex: 1;
+            padding: 14px;
+            text-align: center;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 700;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        .judge-btn:hover {
+            border-color: var(--primary);
+            background: #f8faff;
+        }
+        .judge-btn.selected {
+            border-color: var(--primary);
+            background: #e8f0fe;
+        }
+        .judge-btn.correct-show {
+            border-color: var(--correct) !important;
+            background: #e6f4ea !important;
+            color: var(--correct);
+        }
+        .judge-btn.wrong-show {
+            border-color: var(--wrong) !important;
+            background: #fce8e6 !important;
+            color: var(--wrong);
+        }
+
+        /* Feedback */
+        .feedback {
+            margin-top: 12px;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            display: none;
+        }
+        .feedback.show {
+            display: block;
+        }
+        .feedback.correct {
+            background: #e6f4ea;
+            color: var(--correct);
+        }
+        .feedback.wrong {
+            background: #fce8e6;
+            color: var(--wrong);
+        }
+
+        /* Hint */
+        .hint {
+            margin-top: 8px;
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            display: none;
+        }
+        .hint.show {
+            display: block;
+        }
+
+        /* Buttons */
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 24px 0;
+        }
+        .btn {
+            padding: 12px 32px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: #1557b0;
+        }
+        .btn-outline {
+            background: #fff;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+        .btn-outline:hover {
+            background: #e8f0fe;
+        }
+        .btn-danger {
+            background: #fff;
+            color: var(--wrong);
+            border: 2px solid var(--wrong);
+        }
+        .btn-danger:hover {
+            background: #fce8e6;
+        }
+
+        /* Result Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal {
+            background: #fff;
+            border-radius: 16px;
+            padding: 32px;
+            text-align: center;
+            max-width: 420px;
+            width: 90%;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        .modal .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 2.5em;
+            font-weight: 700;
+            color: #fff;
+        }
+        .modal .score-circle.good {
+            background: linear-gradient(135deg, #0d904f, #1abc6c);
+        }
+        .modal .score-circle.medium {
+            background: linear-gradient(135deg, #e67e22, #f0a04b);
+        }
+        .modal .score-circle.low {
+            background: linear-gradient(135deg, #c62828, #e74c3c);
+        }
+        .modal h2 {
+            margin-bottom: 8px;
+        }
+        .modal .detail {
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+        .modal .btn {
+            margin: 4px;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-secondary);
+            font-size: 0.85em;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .header h1 { font-size: 1.2em; }
+            .score-bar { top: 72px; gap: 12px; }
+            .question-card { padding: 16px; }
+            .tabs { font-size: 0.85em; }
+            .tab { padding: 10px 6px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>📝 政治理论答题</h1>
+    <div class="subtitle">习近平新时代中国特色社会主义思想 · 毛泽东思想 · 中国特色社会主义理论体系</div>
+</div>
+
+<div class="score-bar" id="scoreBar">
+    <div class="score-item correct">
+        <div class="num" id="correctCount">0</div>
+        <div class="label">✅ 正确</div>
+    </div>
+    <div class="score-item wrong">
+        <div class="num" id="wrongCount">0</div>
+        <div class="label">❌ 错误</div>
+    </div>
+    <div class="score-item total">
+        <div class="num" id="answeredCount">0</div>
+        <div class="label">📋 已答</div>
+    </div>
+    <div class="score-item total">
+        <div class="num" id="totalCount">31</div>
+        <div class="label">📊 总计</div>
+    </div>
+    <div class="score-item">
+        <div class="num" id="accuracy">-</div>
+        <div class="label">📈 正确率</div>
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- Tabs -->
+    <div class="tabs">
+        <button class="tab active" onclick="switchSection('single')">
+            单选题<span class="badge">16题</span>
+        </button>
+        <button class="tab" onclick="switchSection('multi')">
+            多选题<span class="badge">7题</span>
+        </button>
+        <button class="tab" onclick="switchSection('judge')">
+            判断题<span class="badge">8题</span>
+        </button>
+    </div>
+
+    <!-- 单选题 Section -->
+    <div class="section active" id="section-single"></div>
+
+    <!-- 多选题 Section -->
+    <div class="section" id="section-multi"></div>
+
+    <!-- 判断题 Section -->
+    <div class="section" id="section-judge"></div>
+
+    <!-- Buttons -->
+    <div class="btn-group">
+        <button class="btn btn-primary" onclick="submitAll()">📝 提交全部答案</button>
+        <button class="btn btn-outline" onclick="resetAll()">🔄 重新答题</button>
+        <button class="btn btn-danger" onclick="showResult()">📊 查看成绩</button>
+    </div>
+</div>
+
+<!-- Result Modal -->
+<div class="modal-overlay" id="resultModal">
+    <div class="modal">
+        <div class="score-circle" id="scoreCircle">0</div>
+        <h2 id="resultTitle">成绩单</h2>
+        <div class="detail" id="resultDetail"></div>
+        <button class="btn btn-primary" onclick="closeResult()">继续答题</button>
+        <button class="btn btn-outline" onclick="resetAll(); closeResult();">重新答题</button>
+    </div>
+</div>
+
+<div class="footer">
+    答题网页 · 共31道题 · 单选题16道 + 多选题7道 + 判断题8道
+</div>
+
+<script>
+// ==================== 题库数据 ====================
+
+const singleChoiceQuestions = [
+    {
+        id: 1,
+        text: '习近平新时代中国特色社会主义思想是当代中国马克思主义、二十一世纪马克思主义，是中华文化和中国精神的时代精华，是党和人民实践经验和集体智慧的结晶，是中国特色社会主义理论体系的重要组成部分，是全党全国人民为实现（ ）而奋斗的行动指南。',
+        options: ['社会主义现代化强国', '中华民族伟大复兴', '建成小康社会', '脱贫攻坚'],
+        answer: 1  // B
+    },
+    {
+        id: 2,
+        text: '坚持中国共产党的领导，核心是坚持（ ）。',
+        options: ['党要管党', '从严治党', '党的先进性', '党的作风建设'],
+        answer: 2  // C
+    },
+    {
+        id: 3,
+        text: '中国特色社会主义理论体系形成发展的实践基础是（ ）。',
+        options: ['改革开放和社会主义现代化建设的实践', '国际形势的深刻变化和世界发展的新趋势', '建设社会主义正反两方面的历史经验', '我国发展的历史方位'],
+        answer: 0  // A
+    },
+    {
+        id: 4,
+        text: '党的十八大以来，创立了（ ），实现了马克思主义中国化时代化新的飞跃。',
+        options: ['毛泽东思想', '邓小平理论', '科学发展观', '习近平新时代中国特色社会主义思想'],
+        answer: 3  // D
+    },
+    {
+        id: 5,
+        text: '1948年，毛泽东在（ ）中完整地表述了新民主主义革命总路线的内容。',
+        options: ['《共产党人》发刊词', '《在晋绥干部会议上的讲话》', '《中国革命和中国共产党》', '《新民主主义论》'],
+        answer: 1  // B
+    },
+    {
+        id: 6,
+        text: '中国共产党对个体农业和手工业实行社会主义改造的方针是（ ）。',
+        options: ['趁热打铁，积极领导', '自愿互利，国家帮助', '积极领导，稳步前进', '国家帮助，典型示范'],
+        answer: 2  // C
+    },
+    {
+        id: 7,
+        text: '在社会主义建设道路初步探索的过程中，毛泽东提出发展国民经济的总方针是（ ）。',
+        options: ['以农业为基础，以工业为主导，以农轻重为序', '以农业为基础，以重工业为主导，以农轻重为序', '以工业为基础，以农业为主导，以工农兵为序', '全面发展，综合平衡'],
+        answer: 0  // A
+    },
+    {
+        id: 8,
+        text: '毛泽东在《反对本本主义》一文中指出："中国革命斗争的胜利要靠中国同志了解中国情况。"这是独立自主思想最初的明确表达。毛泽东当时作出这一表述，主要是为了（ ）。',
+        options: ['巩固和发展统一战线', '反对党内存在的教条主义倾向', '防止各种非无产阶级思想的侵蚀', '改变红军中残留的旧军队的不良作风'],
+        answer: 1  // B
+    },
+    {
+        id: 9,
+        text: '毛泽东提出把马克思列宁主义基本原理同中国具体实际进行"第二次结合"，其目的是（ ）。',
+        options: ['加强中国共产党自身的建设', '为社会主义改造创造条件', '探索适合中国国情的社会主义建设道路', '全面建设社会主义现代化强国'],
+        answer: 2  // C
+    },
+    {
+        id: 10,
+        text: '党执政兴国的第一要务是（ ）。',
+        options: ['改革', '创新', '发展', '为民'],
+        answer: 2  // C
+    },
+    {
+        id: 11,
+        text: '推进党的建设新的伟大工程，重点是加强党的（ ）建设。',
+        options: ['执政能力', '领导能力', '工作能力', '理论能力'],
+        answer: 0  // A
+    },
+    {
+        id: 12,
+        text: '实践证明，中国共产党为什么能，中国特色社会主义为什么好，归根到底是因为（ ）。',
+        options: ['无产阶级政党行', '马克思主义行', '人民群众力量大', '共产主义好'],
+        answer: 1  // B
+    },
+    {
+        id: 13,
+        text: '"房子是应该经常打扫的，不打扫就会积满了灰尘，脸是应该经常洗的，不洗也就会灰尘满面。我们同志的思想、我们党的工作，也会沾满灰尘的，也应该打扫和洗涤。"毛泽东的这段话形象地反映了中国共产党在长期革命实践中形成的（ ）。',
+        options: ['密切联系群众的优良作风', '艰苦奋斗的优良作风', '理论联系实际的优良作风', '批评与自我批评的优良作风'],
+        answer: 3  // D
+    },
+    {
+        id: 14,
+        text: '（ ）是经济工作和其他一切工作的生命线，是我们党和社会主义国家的重要政治优势。',
+        options: ['思想政治工作', '物质文明建设', '生态文明建设', '民主政治建设'],
+        answer: 0  // A
+    },
+    {
+        id: 15,
+        text: '科学发展观形成的实践基础是（ ）。',
+        options: ['进一步加强中国共产党的建设', '应对中国社会经济发展中出现的各种实际问题', '党带领人民战胜各种风险挑战、坚持和发展中国特色社会主义的成功探索', '当今世界发展大势、国外发展的经验教训'],
+        answer: 2  // C
+    },
+    {
+        id: 16,
+        text: '（ ）是发展生产力的决定因素。',
+        options: ['人才', '资源', '科技进步和创新', '生产工具'],
+        answer: 2  // C
+    }
+];
+
+const multiChoiceQuestions = [
+    {
+        id: 1,
+        text: '习近平新时代中国特色社会主义思想的主要内容包括（ ）。',
+        options: ['"十个明确"', '"十四个坚持"', '"十三个方面成就"', '"三步走战略"'],
+        answer: [0, 1, 2]  // ABC
+    },
+    {
+        id: 2,
+        text: '毛泽东在谈到党对民主革命规律的认识时指出，从党的建立到抗日时期，我们经过了两次胜利两次失败。"在抗日时期，我们才制定了合乎情况的党的总路线和一整套具体政策。这时候，中国民主革命这个必然王国才被我们认识，我们才有了自由。"这表明（ ）。',
+        options: ['党已完全掌握了新民主主义革命的发展规律', '马克思主义必须与中国革命具体实际相结合', '党对民主革命规律的认识必须有一个过程', '新民主主义革命理论是在总结革命斗争正反两方面实践经验的基础上形成的'],
+        answer: [1, 2, 3]  // BCD
+    },
+    {
+        id: 3,
+        text: '毛泽东在《论联合政府》中，阐述了中国共产党的三大优良作风，这就是（ ）。',
+        options: ['理论联系实际', '密切联系群众', '独立自主', '批评与自我批评相结合'],
+        answer: [0, 1, 3]  // ABD
+    },
+    {
+        id: 4,
+        text: '1992年初，邓小平在南方谈话中指出："社会主义的本质，是解放生产力，发展生产力，消灭剥削，消除两极分化，最终达到共同富裕。"这一概括对社会主义传统认识的突破主要体现在（ ）。',
+        options: ['否定了社会主义必须坚持公有制和按劳分配原则的认识', '摆脱了长期以来忽视建设社会主义根本目的和目标的认识', '纠正了把社会主义本质等同于社会主义具体做法的认识', '破除了脱离生产力水平抽象谈论社会主义的认识'],
+        answer: [1, 2, 3]  // BCD
+    },
+    {
+        id: 5,
+        text: '科学发展观强调，要认真总结和运用党执政的成功经验，要努力认识和把握执政规律，坚持（ ），不断研究新情况，解决新问题，创建新机制，增长新本领。',
+        options: ['科学执政', '民主执政', '依法执政', '创新执政'],
+        answer: [0, 1, 2]  // ABC
+    },
+    {
+        id: 6,
+        text: '习近平新时代中国特色社会主义思想回答了新时代（ ）重大时代课题。',
+        options: ['坚持和发展什么样的中国特色社会主义', '怎样坚持和发展中国特色社会主义', '什么是社会主义、怎样建设社会主义', '建设什么样的党、怎样建设党'],
+        answer: [0, 1]  // AB
+    },
+    {
+        id: 7,
+        text: '2001年11月，在卡塔尔首都多哈举行的世界贸易组织第四届部长级会议通过中国加入世界贸易组织的决定。同年12月，中国正式加入世界贸易组织。加入世界贸易组织（ ）。',
+        options: ['是我国经济发展和改革开放的需要', '是我国面对经济全球化趋势加快作出的重大战略决策', '表明我国经济已经实现了由高速增长向高质量发展的转变', '标志着我国对外开放进入了一个新的阶段'],
+        answer: [0, 1, 3]  // ABD
+    }
+];
+
+const judgeQuestions = [
+    {
+        id: 1,
+        text: '邓小平理论是中国革命和建设的科学指南。',
+        answer: false  // ×
+    },
+    {
+        id: 2,
+        text: '《关于正确处理人民内部矛盾的问题》的报告，初步总结了我国社会主义建设的经验，明确提出了以苏为鉴，独立自主地探索适合中国情况的社会主义建设道路。',
+        answer: false  // ×
+    },
+    {
+        id: 3,
+        text: '"三个有利于"标准中，核心和首要标准是"提高人民生活水平"。',
+        answer: false  // ×
+    },
+    {
+        id: 4,
+        text: '贯彻"三个代表"重要思想，核心在坚持党的先进性。',
+        answer: true  // √
+    },
+    {
+        id: 5,
+        text: '在新民主主义社会中，社会主义因素不论在经济上还是在政治上都已经居于领导地位。',
+        answer: true  // √
+    },
+    {
+        id: 6,
+        text: '党的十二大开幕词中，提出了"中国特色社会主义"这一概念。',
+        answer: true  // √
+    },
+    {
+        id: 7,
+        text: '新民主主义革命属于无产阶级性质的革命。',
+        answer: false  // ×
+    },
+    {
+        id: 8,
+        text: '全面协调可持续中的"协调"是指发展要有全面性、整体性，不仅经济发展，而且各个方面都要发展。',
+        answer: false  // ×
+    }
+];
+
+// ==================== 状态管理 ====================
+
+const userAnswers = {
+    single: {},   // { questionId: selectedIndex }
+    multi: {},    // { questionId: [selectedIndices] }
+    judge: {}     // { questionId: true/false }
+};
+
+const submitted = {
+    single: {},
+    multi: {},
+    judge: {}
+};
+
+// ==================== 渲染函数 ====================
+
+function renderSingleChoice() {
+    const container = document.getElementById('section-single');
+    container.innerHTML = singleChoiceQuestions.map(q => {
+        const optionsHTML = q.options.map((opt, i) => {
+            const label = String.fromCharCode(65 + i); // A, B, C, D
+            return `
+                <div class="option" data-index="${i}" onclick="selectSingle(${q.id}, ${i})" id="single-${q.id}-opt-${i}">
+                    <span class="option-label">${label}</span>
+                    <span>${opt}</span>
+                </div>
+            `;
+        }).join('');
+
+        return `
+            <div class="question-card" id="single-card-${q.id}">
+                <div class="question-number">
+                    <span class="question-type-badge badge-single">单选题</span>
+                    第 ${q.id} 题
+                </div>
+                <div class="question-text">${q.text}</div>
+                <div class="options">
+                    ${optionsHTML}
+                </div>
+                <div class="feedback" id="single-feedback-${q.id}"></div>
+                <div class="hint" id="single-hint-${q.id}"></div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderMultiChoice() {
+    const container = document.getElementById('section-multi');
+    container.innerHTML = multiChoiceQuestions.map(q => {
+        const optionsHTML = q.options.map((opt, i) => {
+            const label = String.fromCharCode(65 + i);
+            return `
+                <div class="option" data-index="${i}" onclick="toggleMulti(${q.id}, ${i})" id="multi-${q.id}-opt-${i}">
+                    <span class="option-label">${label}</span>
+                    <span>${opt}</span>
+                </div>
+            `;
+        }).join('');
+
+        return `
+            <div class="question-card" id="multi-card-${q.id}">
+                <div class="question-number">
+                    <span class="question-type-badge badge-multi">多选题</span>
+                    第 ${q.id} 题
+                    <span style="font-size:0.8em;color:#c62828;">（多选）</span>
+                </div>
+                <div class="question-text">${q.text}</div>
+                <div class="options">
+                    ${optionsHTML}
+                </div>
+                <div class="feedback" id="multi-feedback-${q.id}"></div>
+                <div class="hint" id="multi-hint-${q.id}"></div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderJudgeQuestions() {
+    const container = document.getElementById('section-judge');
+    container.innerHTML = judgeQuestions.map(q => {
+        return `
+            <div class="question-card" id="judge-card-${q.id}">
+                <div class="question-number">
+                    <span class="question-type-badge badge-judge">判断题</span>
+                    第 ${q.id} 题
+                </div>
+                <div class="question-text">${q.text}</div>
+                <div class="judge-options">
+                    <div class="judge-btn" onclick="selectJudge(${q.id}, true)" id="judge-${q.id}-opt-true">
+                        ✅ 正确（√）
+                    </div>
+                    <div class="judge-btn" onclick="selectJudge(${q.id}, false)" id="judge-${q.id}-opt-false">
+                        ❌ 错误（×）
+                    </div>
+                </div>
+                <div class="feedback" id="judge-feedback-${q.id}"></div>
+                <div class="hint" id="judge-hint-${q.id}"></div>
+            </div>
+        `;
+    }).join('');
+}
+
+// ==================== 交互逻辑 ====================
+
+function selectSingle(qid, optIndex) {
+    if (submitted.single[qid]) return; // 已提交不可改
+
+    userAnswers.single[qid] = optIndex;
+
+    // 更新UI
+    for (let i = 0; i < 4; i++) {
+        const el = document.getElementById(`single-${qid}-opt-${i}`);
+        if (el) {
+            el.classList.remove('selected');
+            if (i === optIndex) el.classList.add('selected');
+        }
+    }
+}
+
+function toggleMulti(qid, optIndex) {
+    if (submitted.multi[qid]) return;
+
+    if (!userAnswers.multi[qid]) {
+        userAnswers.multi[qid] = [];
+    }
+
+    const arr = userAnswers.multi[qid];
+    const idx = arr.indexOf(optIndex);
+    if (idx > -1) {
+        arr.splice(idx, 1);
+    } else {
+        arr.push(optIndex);
+        arr.sort((a, b) => a - b);
+    }
+
+    // 更新UI
+    const el = document.getElementById(`multi-${qid}-opt-${optIndex}`);
+    if (arr.includes(optIndex)) {
+        el.classList.add('selected');
+    } else {
+        el.classList.remove('selected');
+    }
+}
+
+function selectJudge(qid, value) {
+    if (submitted.judge[qid]) return;
+
+    userAnswers.judge[qid] = value;
+
+    document.getElementById(`judge-${qid}-opt-true`).classList.remove('selected');
+    document.getElementById(`judge-${qid}-opt-false`).classList.remove('selected');
+    document.getElementById(`judge-${qid}-opt-${value}`).classList.add('selected');
+}
+
+// ==================== 提交 & 判分 ====================
+
+function submitAll() {
+    let totalCorrect = 0;
+    let totalWrong = 0;
+
+    // 单选题
+    singleChoiceQuestions.forEach(q => {
+        if (userAnswers.single[q.id] === undefined) return; // 未作答
+        submitted.single[q.id] = true;
+        const userAns = userAnswers.single[q.id];
+        const correctAns = q.answer;
+        const isCorrect = userAns === correctAns;
+
+        const card = document.getElementById(`single-card-${q.id}`);
+        const feedback = document.getElementById(`single-feedback-${q.id}`);
+        const hint = document.getElementById(`single-hint-${q.id}`);
+
+        card.classList.remove('answered-correct', 'answered-wrong');
+        card.classList.add(isCorrect ? 'answered-correct' : 'answered-wrong');
+
+        feedback.className = 'feedback show ' + (isCorrect ? 'correct' : 'wrong');
+        feedback.textContent = isCorrect ? '✅ 回答正确！' : '❌ 回答错误';
+
+        if (!isCorrect) {
+            const correctLabel = String.fromCharCode(65 + correctAns);
+            hint.className = 'hint show';
+            hint.textContent = `💡 正确答案：${correctLabel}. ${q.options[correctAns]}`;
+        }
+
+        // 标色选项
+        for (let i = 0; i < q.options.length; i++) {
+            const optEl = document.getElementById(`single-${q.id}-opt-${i}`);
+            optEl.classList.remove('correct-show', 'wrong-show');
+            if (i === correctAns) {
+                optEl.classList.add('correct-show');
+            }
+            if (i === userAns && !isCorrect) {
+                optEl.classList.add('wrong-show');
+            }
+        }
+
+        if (isCorrect) totalCorrect++;
+        else totalWrong++;
+    });
+
+    // 多选题
+    multiChoiceQuestions.forEach(q => {
+        if (!userAnswers.multi[q.id] || userAnswers.multi[q.id].length === 0) return;
+        submitted.multi[q.id] = true;
+        const userAns = userAnswers.multi[q.id];
+        const correctAns = q.answer;
+        const isCorrect = arraysEqual(userAns, correctAns);
+
+        const card = document.getElementById(`multi-card-${q.id}`);
+        const feedback = document.getElementById(`multi-feedback-${q.id}`);
+        const hint = document.getElementById(`multi-hint-${q.id}`);
+
+        card.classList.remove('answered-correct', 'answered-wrong');
+        card.classList.add(isCorrect ? 'answered-correct' : 'answered-wrong');
+
+        feedback.className = 'feedback show ' + (isCorrect ? 'correct' : 'wrong');
+        feedback.textContent = isCorrect ? '✅ 回答正确！' : '❌ 回答错误';
+
+        if (!isCorrect) {
+            const correctLabels = correctAns.map(i => String.fromCharCode(65 + i)).join('');
+            const correctTexts = correctAns.map(i => q.options[i]).join('、');
+            hint.className = 'hint show';
+            hint.textContent = `💡 正确答案：${correctLabels}. ${correctTexts}`;
+        }
+
+        // 标色选项
+        for (let i = 0; i < q.options.length; i++) {
+            const optEl = document.getElementById(`multi-${q.id}-opt-${i}`);
+            optEl.classList.remove('correct-show', 'wrong-show');
+            if (correctAns.includes(i)) {
+                optEl.classList.add('correct-show');
+            }
+            if (userAns.includes(i) && !correctAns.includes(i)) {
+                optEl.classList.add('wrong-show');
+            }
+        }
+
+        if (isCorrect) totalCorrect++;
+        else totalWrong++;
+    });
+
+    // 判断题
+    judgeQuestions.forEach(q => {
+        if (userAnswers.judge[q.id] === undefined) return;
+        submitted.judge[q.id] = true;
+        const userAns = userAnswers.judge[q.id];
+        const correctAns = q.answer;
+        const isCorrect = userAns === correctAns;
+
+        const card = document.getElementById(`judge-card-${q.id}`);
+        const feedback = document.getElementById(`judge-feedback-${q.id}`);
+        const hint = document.getElementById(`judge-hint-${q.id}`);
+
+        card.classList.remove('answered-correct', 'answered-wrong');
+        card.classList.add(isCorrect ? 'answered-correct' : 'answered-wrong');
+
+        feedback.className = 'feedback show ' + (isCorrect ? 'correct' : 'wrong');
+        feedback.textContent = isCorrect ? '✅ 回答正确！' : '❌ 回答错误';
+
+        if (!isCorrect) {
+            hint.className = 'hint show';
+            hint.textContent = `💡 正确答案：${correctAns ? '正确（√）' : '错误（×）'}`;
+        }
+
+        // 标色按钮
+        const correctKey = correctAns ? 'true' : 'false';
+        const wrongKey = (!correctAns) ? 'true' : 'false';
+        document.getElementById(`judge-${q.id}-opt-${correctKey}`).classList.add('correct-show');
+        if (userAns !== correctAns) {
+            document.getElementById(`judge-${q.id}-opt-${wrongKey}`).classList.add('wrong-show');
+        }
+
+        if (isCorrect) totalCorrect++;
+        else totalWrong++;
+    });
+
+    updateScoreBar();
+    alert(`提交完成！正确：${totalCorrect} 题，错误：${totalWrong} 题，共 ${totalCorrect + totalWrong} 题已作答。`);
+}
+
+function updateScoreBar() {
+    let correct = 0, wrong = 0, answered = 0;
+
+    singleChoiceQuestions.forEach(q => {
+        if (submitted.single[q.id]) {
+            answered++;
+            if (userAnswers.single[q.id] === q.answer) correct++;
+            else wrong++;
+        }
+    });
+    multiChoiceQuestions.forEach(q => {
+        if (submitted.multi[q.id]) {
+            answered++;
+            if (arraysEqual(userAnswers.multi[q.id] || [], q.answer)) correct++;
+            else wrong++;
+        }
+    });
+    judgeQuestions.forEach(q => {
+        if (submitted.judge[q.id]) {
+            answered++;
+            if (userAnswers.judge[q.id] === q.answer) correct++;
+            else wrong++;
+        }
+    });
+
+    document.getElementById('correctCount').textContent = correct;
+    document.getElementById('wrongCount').textContent = wrong;
+    document.getElementById('answeredCount').textContent = answered;
+    document.getElementById('accuracy').textContent = answered > 0 ? Math.round(correct / answered * 100) + '%' : '-';
+}
+
+function showResult() {
+    let correct = 0, wrong = 0, answered = 0;
+
+    singleChoiceQuestions.forEach(q => {
+        if (submitted.single[q.id]) {
+            answered++;
+            if (userAnswers.single[q.id] === q.answer) correct++;
+            else wrong++;
+        }
+    });
+    multiChoiceQuestions.forEach(q => {
+        if (submitted.multi[q.id]) {
+            answered++;
+            if (arraysEqual(userAnswers.multi[q.id] || [], q.answer)) correct++;
+            else wrong++;
+        }
+    });
+    judgeQuestions.forEach(q => {
+        if (submitted.judge[q.id]) {
+            answered++;
+            if (userAnswers.judge[q.id] === q.answer) correct++;
+            else wrong++;
+        }
+    });
+
+    const total = 31;
+    const pct = answered > 0 ? Math.round(correct / answered * 100) : 0;
+
+    const circle = document.getElementById('scoreCircle');
+    circle.textContent = pct + '%';
+    circle.className = 'score-circle ' + (pct >= 80 ? 'good' : pct >= 60 ? 'medium' : 'low');
+
+    document.getElementById('resultTitle').textContent =
+        answered === 0 ? '还未作答' :
+        pct >= 80 ? '🎉 成绩优秀！' :
+        pct >= 60 ? '👍 继续努力！' : '💪 需要加油！';
+
+    document.getElementById('resultDetail').innerHTML = `
+        <p>已答：<strong>${answered}</strong> / ${total} 题</p>
+        <p>正确：<strong>${correct}</strong> 题 | 错误：<strong>${wrong}</strong> 题</p>
+        <p>正确率：<strong>${answered > 0 ? pct + '%' : '-'}</strong></p>
+        ${answered < total ? `<p style="color:#e67e22;">还有 <strong>${total - answered}</strong> 道题未作答</p>` : ''}
+    `;
+
+    document.getElementById('resultModal').classList.add('show');
+}
+
+function closeResult() {
+    document.getElementById('resultModal').classList.remove('show');
+}
+
+function resetAll() {
+    if (!confirm('确定要清空所有答案重新开始吗？此操作不可撤销。')) return;
+
+    // 清空状态
+    for (const key in userAnswers.single) delete userAnswers.single[key];
+    for (const key in userAnswers.multi) delete userAnswers.multi[key];
+    for (const key in userAnswers.judge) delete userAnswers.judge[key];
+    for (const key in submitted.single) delete submitted.single[key];
+    for (const key in submitted.multi) delete submitted.multi[key];
+    for (const key in submitted.judge) delete submitted.judge[key];
+
+    // 重新渲染
+    renderAll();
+    updateScoreBar();
+
+    // 滚动到顶部
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function switchSection(type) {
+    // 更新tab
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+
+    if (type === 'single') {
+        document.querySelector('.tab:nth-child(1)').classList.add('active');
+        document.getElementById('section-single').classList.add('active');
+    } else if (type === 'multi') {
+        document.querySelector('.tab:nth-child(2)').classList.add('active');
+        document.getElementById('section-multi').classList.add('active');
+    } else {
+        document.querySelector('.tab:nth-child(3)').classList.add('active');
+        document.getElementById('section-judge').classList.add('active');
+    }
+}
+
+// ==================== 工具函数 ====================
+
+function arraysEqual(a, b) {
+    if (a.length !== b.length) return false;
+    const sortedA = [...a].sort();
+    const sortedB = [...b].sort();
+    return sortedA.every((v, i) => v === sortedB[i]);
+}
+
+function renderAll() {
+    renderSingleChoice();
+    renderMultiChoice();
+    renderJudgeQuestions();
+}
+
+// ==================== 初始化 ====================
+
+renderAll();
+updateScoreBar();
+
+// 点击模态框背景关闭
+document.getElementById('resultModal').addEventListener('click', function(e) {
+    if (e.target === this) closeResult();
+});
+
+console.log('✅ 答题网页已就绪！共31道题：单选题16道 + 多选题7道 + 判断题8道');
+</script>
+
+</body>
+</html>
